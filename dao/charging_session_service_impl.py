@@ -1,6 +1,6 @@
 
 from decimal import Decimal
-
+from dao.activity_logger import ActivityLogger
 from dao.i_charging_session_service import IChargingSessionService
 from util.db_connection import DBConnection
 from entity.charging_session import ChargingSession
@@ -53,6 +53,12 @@ class ChargingSessionServiceImpl(IChargingSessionService):
             """, reservation[0])
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "START_CHARGING_SESSION",
+                session_id,
+                "System",
+                {"reservation_id": reservation_id}
+            )
             return session_id
 
         except Exception:
@@ -113,6 +119,12 @@ class ChargingSessionServiceImpl(IChargingSessionService):
             """, session[1])
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "END_CHARGING_SESSION",
+                session_id,
+                "System",
+                {"energy_delivered": str(energy_delivered)}
+            )
             return True
 
         except Exception:
@@ -140,6 +152,12 @@ class ChargingSessionServiceImpl(IChargingSessionService):
             if row is None:
                 raise EVChargingException("Charging session not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_CHARGING_SESSION",
+                session_id,
+                "System"
+            )
+
             return ChargingSession(*row)
 
         finally:
@@ -158,10 +176,16 @@ class ChargingSessionServiceImpl(IChargingSessionService):
                 ORDER BY SessionID
             """)
 
-            return [
-                ChargingSession(*row)
-                for row in cursor.fetchall()
-            ]
+            rows = cursor.fetchall()
+
+            ActivityLogger.log_activity(
+                "VIEW_ALL_CHARGING_SESSIONS",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
+
+            return [ChargingSession(*row) for row in rows]
 
         finally:
             connection.close()

@@ -1,6 +1,6 @@
 
 from decimal import Decimal
-
+from dao.activity_logger import ActivityLogger
 from dao.i_driver_service import IDriverService
 from util.db_connection import DBConnection
 from entity.driver import Driver
@@ -26,6 +26,11 @@ class DriverServiceImpl(IDriverService):
 
             driver_id = cursor.fetchone()[0]
             connection.commit()
+            ActivityLogger.log_activity(
+                "ADD_DRIVER",
+                driver_id,
+                "System"
+            )
             return driver_id
 
         except Exception:
@@ -52,6 +57,11 @@ class DriverServiceImpl(IDriverService):
                 raise DriverNotFoundException("Driver not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_DRIVER",
+                driver.driver_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -78,6 +88,12 @@ class DriverServiceImpl(IDriverService):
             if row is None:
                 raise DriverNotFoundException("Driver not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_DRIVER",
+                driver_id,
+                "System"
+            )
+
             return Driver(*row)
 
         finally:
@@ -95,7 +111,16 @@ class DriverServiceImpl(IDriverService):
                 ORDER BY DriverID
             """)
 
-            return [Driver(*row) for row in cursor.fetchall()]
+            rows = cursor.fetchall()
+
+            ActivityLogger.log_activity(
+                "VIEW_ALL_DRIVERS",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
+
+            return [Driver(*row) for row in rows]
 
         finally:
             connection.close()
@@ -121,6 +146,12 @@ class DriverServiceImpl(IDriverService):
                 raise DriverNotFoundException("Driver not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_WALLET",
+                driver_id,
+                "System",
+                {"amount_added": str(amount)}
+            )
             return True
 
         except Exception:

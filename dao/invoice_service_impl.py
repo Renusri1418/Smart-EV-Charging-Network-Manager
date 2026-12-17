@@ -1,6 +1,6 @@
 
 from decimal import Decimal
-
+from dao.activity_logger import ActivityLogger
 from dao.i_invoice_service import IInvoiceService
 from util.db_connection import DBConnection
 from entity.invoice import Invoice
@@ -50,6 +50,12 @@ class InvoiceServiceImpl(IInvoiceService):
             invoice_id = cursor.fetchone()[0]
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "GENERATE_INVOICE",
+                invoice_id,
+                "System",
+                {"session_id": session_id}
+            )
             return invoice_id
 
         except Exception:
@@ -118,6 +124,13 @@ class InvoiceServiceImpl(IInvoiceService):
             """, invoice_id)
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "PAY_INVOICE",
+                invoice_id,
+                "System",
+                {"amount": str(amount),
+                "driver_id": driver_id}
+            )
             return True
 
         except Exception:
@@ -145,6 +158,12 @@ class InvoiceServiceImpl(IInvoiceService):
             if row is None:
                 raise EVChargingException("Invoice not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_INVOICE",
+                invoice_id,
+                "System"
+            )
+
             return Invoice(*row)
 
         finally:
@@ -163,10 +182,16 @@ class InvoiceServiceImpl(IInvoiceService):
                 ORDER BY InvoiceID
             """)
 
-            return [
-                Invoice(*row)
-                for row in cursor.fetchall()
-            ]
+            rows = cursor.fetchall()
+
+            ActivityLogger.log_activity(
+                "VIEW_ALL_INVOICES",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
+
+            return [Invoice(*row) for row in rows]
 
         finally:
             connection.close()

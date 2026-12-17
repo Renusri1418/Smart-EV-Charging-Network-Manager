@@ -1,4 +1,4 @@
-
+from dao.activity_logger import ActivityLogger
 from dao.i_reservation_service import IReservationService
 from util.db_connection import DBConnection
 from entity.reservation import Reservation
@@ -108,6 +108,13 @@ class ReservationServiceImpl(IReservationService):
             reservation_id = cursor.fetchone()[0]
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "CREATE_RESERVATION",
+                reservation_id,
+                "System",
+                {"driver_id": reservation.driver_id,
+                "charger_id": reservation.charger_id}
+            )
             return reservation_id
 
         except Exception:
@@ -136,6 +143,11 @@ class ReservationServiceImpl(IReservationService):
                 )
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "CANCEL_RESERVATION",
+                reservation_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -163,6 +175,12 @@ class ReservationServiceImpl(IReservationService):
             if row is None:
                 raise EVChargingException("Reservation not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_RESERVATION",
+                reservation_id,
+                "System"
+            )
+
             return Reservation(*row)
 
         finally:
@@ -181,10 +199,16 @@ class ReservationServiceImpl(IReservationService):
                 ORDER BY ReservationID
             """)
 
-            return [
-                Reservation(*row)
-                for row in cursor.fetchall()
-            ]
+            rows = cursor.fetchall()
+
+            ActivityLogger.log_activity(
+                "VIEW_ALL_RESERVATIONS",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
+
+            return [Reservation(*row) for row in rows]
 
         finally:
             connection.close()

@@ -1,4 +1,4 @@
-
+from dao.activity_logger import ActivityLogger
 from dao.i_station_service import IStationService
 from util.db_connection import DBConnection
 from exception.station_not_found_exception import StationNotFoundException
@@ -23,6 +23,13 @@ class StationServiceImpl(IStationService):
 
             station_id = cursor.fetchone()[0]
             connection.commit()
+            ActivityLogger.log_activity(
+            "ADD_STATION",
+            station_id,
+            "System",
+            {"station_name": station.station_name,
+            "city": station.city}
+            )
 
             return station_id
 
@@ -50,6 +57,13 @@ class StationServiceImpl(IStationService):
                 raise StationNotFoundException("Station not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_STATION",
+                station.station_id,
+                "System",
+                {"station_name": station.station_name,
+                "city": station.city}
+            )
             return True
 
         except Exception:
@@ -74,6 +88,11 @@ class StationServiceImpl(IStationService):
                 raise StationNotFoundException("Station not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "DELETE_STATION",
+                station_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -100,6 +119,12 @@ class StationServiceImpl(IStationService):
             if row is None:
                 raise StationNotFoundException("Station not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_STATION",
+                station_id,
+                "System"
+            )
+
             return Station(
                 row[0], row[1], row[2], row[3], row[4]
             )
@@ -120,6 +145,12 @@ class StationServiceImpl(IStationService):
             """)
 
             rows = cursor.fetchall()
+            ActivityLogger.log_activity(
+                "VIEW_ALL_STATIONS",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
 
             return [
                 Station(row[0], row[1], row[2], row[3], row[4])

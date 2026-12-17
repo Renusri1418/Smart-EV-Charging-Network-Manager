@@ -1,4 +1,4 @@
-
+from dao.activity_logger import ActivityLogger
 from dao.i_vehicle_service import IVehicleService
 from util.db_connection import DBConnection
 from entity.vehicle import Vehicle
@@ -23,6 +23,12 @@ class VehicleServiceImpl(IVehicleService):
 
             vehicle_id = cursor.fetchone()[0]
             connection.commit()
+            ActivityLogger.log_activity(
+                "ADD_VEHICLE",
+                vehicle_id,
+                "System",
+                {"registration_number": vehicle.registration_number}
+            )
             return vehicle_id
 
         except Exception:
@@ -49,6 +55,11 @@ class VehicleServiceImpl(IVehicleService):
                 raise EVChargingException("Vehicle not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_VEHICLE",
+                vehicle.vehicle_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -78,6 +89,11 @@ class VehicleServiceImpl(IVehicleService):
                 raise EVChargingException("Vehicle not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "DELETE_VEHICLE",
+                vehicle_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -111,6 +127,11 @@ class VehicleServiceImpl(IVehicleService):
             """, vehicle_id)
 
             connector_ids = [item[0] for item in cursor.fetchall()]
+            ActivityLogger.log_activity(
+                "VIEW_VEHICLE",
+                vehicle_id,
+                "System"
+            )
 
             return Vehicle(*row, connector_type_ids=connector_ids)
 
@@ -144,6 +165,13 @@ class VehicleServiceImpl(IVehicleService):
                     Vehicle(*row, connector_type_ids=connector_ids)
                 )
 
+            ActivityLogger.log_activity(
+                "VIEW_ALL_VEHICLES",
+                "ALL",
+                "System",
+                {"count": len(vehicles)}
+            )
+
             return vehicles
 
         finally:
@@ -176,6 +204,12 @@ class VehicleServiceImpl(IVehicleService):
                 """, vehicle_id, connector_id)
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_VEHICLE_CONNECTORS",
+                vehicle_id,
+                "System",
+                {"connector_type_ids": connector_type_ids}
+            )
             return True
 
         except Exception:

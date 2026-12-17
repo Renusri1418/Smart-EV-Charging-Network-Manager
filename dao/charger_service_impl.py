@@ -1,4 +1,4 @@
-
+from dao.activity_logger import ActivityLogger
 from dao.i_charger_service import IChargerService
 from util.db_connection import DBConnection
 from entity.charger import Charger
@@ -24,6 +24,12 @@ class ChargerServiceImpl(IChargerService):
 
             charger_id = cursor.fetchone()[0]
             connection.commit()
+            ActivityLogger.log_activity(
+                "ADD_CHARGER",
+                charger_id,
+                "System",
+                {"station_id": charger.station_id}
+            )
             return charger_id
 
         except Exception:
@@ -52,6 +58,11 @@ class ChargerServiceImpl(IChargerService):
                 raise EVChargingException("Charger not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "UPDATE_CHARGER",
+                charger.charger_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -76,6 +87,11 @@ class ChargerServiceImpl(IChargerService):
                 raise EVChargingException("Charger not found")
 
             connection.commit()
+            ActivityLogger.log_activity(
+                "DELETE_CHARGER",
+                charger_id,
+                "System"
+            )
             return True
 
         except Exception:
@@ -103,6 +119,12 @@ class ChargerServiceImpl(IChargerService):
             if row is None:
                 raise EVChargingException("Charger not found")
 
+            ActivityLogger.log_activity(
+                "VIEW_CHARGER",
+                charger_id,
+                "System"
+            )
+
             return Charger(*row)
 
         finally:
@@ -121,7 +143,16 @@ class ChargerServiceImpl(IChargerService):
                 ORDER BY ChargerID
             """)
 
-            return [Charger(*row) for row in cursor.fetchall()]
+            rows = cursor.fetchall()
+
+            ActivityLogger.log_activity(
+                "VIEW_ALL_CHARGERS",
+                "ALL",
+                "System",
+                {"count": len(rows)}
+            )
+
+            return [Charger(*row) for row in rows]
 
         finally:
             connection.close()
